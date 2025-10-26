@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Empatía: Tú Puedes Ayudar</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --color-blanco: #FFFFFF;
+            --color-crema-suave: #FBF8F3;
+            --color-azul-marino-oscuro: #1B4F72;
+            --color-azul-cielo: #5DADE2;
+            --color-dorado-acento: #FFC300;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--color-crema-suave);
+            color: var(--color-azul-marino-oscuro);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .game-card {
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            background-color: var(--color-blanco);
+            border-top: 8px solid var(--color-azul-cielo);
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #game-title {
+            color: var(--color-azul-marino-oscuro);
+            font-size: 2em;
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--color-dorado-acento);
+            padding-bottom: 10px;
+            display: inline-block;
+        }
+
+        .scenario-text {
+            font-size: 1.1em;
+            font-weight: 500;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: var(--color-crema-suave);
+            border-radius: 10px;
+            border-left: 5px solid var(--color-azul-cielo);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: var(--color-azul-cielo);
+            color: var(--color-blanco);
+            transition: background-color 0.3s ease, transform 0.1s;
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: var(--color-azul-marino-oscuro);
+            transform: translateY(-2px);
+        }
+        .option-btn:disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+        .correct { background-color: #27AE60 !important; color: white !important; } /* Verde */
+        .incorrect { background-color: #E74C3C !important; color: white !important; } /* Rojo */
+
+        .feedback-text {
+            margin-top: 20px;
+            font-weight: 700;
+            min-height: 20px;
+        }
+
+        /* Estilos de Resultados */
+        .results-box {
+            padding: 30px 0;
+            text-align: center;
+        }
+        .results-icon {
+            font-size: 4em;
+            color: var(--color-dorado-acento);
+            margin-bottom: 15px;
+        }
+        #results-score {
+            font-size: 1.4em;
+            font-weight: 700;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+        .btn-primary-small {
+            padding: 10px 20px;
+            font-size: 0.9em;
+            background-color: var(--color-dorado-acento);
+            color: var(--color-azul-marino-oscuro);
+            box-shadow: none;
+            border-radius: 8px; 
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary-small:hover {
+            background-color: var(--color-azul-cielo);
+            color: var(--color-blanco);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-area" class="game-card">
+        
+        <h3 id="game-title">Juego de Empatía: Tú Puedes Ayudar</h3>
+        
+        <div id="question-container">
+            <p id="game-scenario" class="scenario-text"></p>
+            <div id="options-container" class="options-grid">
+                </div>
+            <p id="feedback-message" class="feedback-text"></p>
+        </div>
+
+        <div id="results-container" class="results-box" style="display: none;">
+            <i class="fas fa-hand-holding-heart results-icon"></i>
+            <h3 id="results-title">¡Juego Finalizado!</h3>
+            <p id="results-score"></p>
+            <button id="restart-game-btn" class="btn-primary-small">Volver a Jugar</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                scenario: "Ves a un niño en la escuela que siempre tiene la misma ropa, parece desaliñado y come solo. Señal: Posible abandono físico/social.",
+                options: [
+                    { text: "Ignorar la situación. Es problema de su familia. ❌", isCorrect: false, feedback: "Incorrecto. Ignorar permite que el problema empeore." },
+                    { text: "Hablar con el niño de forma amable y preguntarle cómo está. 💬", isCorrect: true, feedback: "¡Correcto! Un primer paso crucial es crear confianza y ofrecer apoyo emocional." },
+                    { text: "Llamar a la autoridad de la escuela inmediatamente. 👮‍♂️", isCorrect: true, feedback: "¡Correcto! Acción necesaria. Es un riesgo visible." }
+                ]
+            },
+            {
+                scenario: "Tu vecino, un niño de 8 años, pasa las tardes solo en casa, llorando o jugando sin supervisión adulta constante. Señal: Posible abandono emocional/supervisión.",
+                options: [
+                    { text: "Hablar con sus padres sobre el ruido (sin mencionar al niño). ❌", isCorrect: false, feedback: "Incorrecto. Evitar el problema no ayuda al niño." },
+                    { text: "Llamar a la Línea 141 (ICBF) para reportar la situación de riesgo. 👮‍♂️", isCorrect: true, feedback: "¡Correcto! La mejor acción. La autoridad puede investigar y proteger su derecho a la seguridad." },
+                    { text: "Invitar al niño a tu casa a jugar o comer para que no esté solo. 💬", isCorrect: true, feedback: "¡Correcto! Brindar apoyo directo y acompañamiento es una acción de empatía importante." }
+                ]
+            },
+            {
+                scenario: "Un amigo cercano tiene un hijo que muestra tristeza profunda, falta de interés en jugar y tiene miedo de volver a casa. Señal: Abandono emocional/Maltrato.",
+                options: [
+                    { text: "Decirle a tu amigo que sea más estricto para que el niño se discipline. ❌", isCorrect: false, feedback: "Incorrecto. El niño necesita apoyo, no más disciplina o castigo." },
+                    { text: "Aconsejar a tu amigo buscar ayuda profesional (psicólogo o terapia familiar). 💬", isCorrect: true, feedback: "¡Correcto! La ayuda profesional es vital para las heridas emocionales y la relación padre-hijo." },
+                    { text: "Hacerle preguntas directas al niño sobre si se siente seguro en casa. 💬", isCorrect: true, feedback: "¡Correcto! Obtener información directa es crucial, debe hacerse con delicadeza." }
+                ]
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let correctAnswersCount = 0;
+        const maxScore = questions.length * 2; // Dos respuestas correctas por pregunta
+
+        // Elementos del DOM del juego
+        const questionContainer = document.getElementById('question-container');
+        const scenarioText = document.getElementById('game-scenario');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const resultsContainer = document.getElementById('results-container');
+        const resultsScore = document.getElementById('results-score');
+        const restartGameBtn = document.getElementById('restart-game-btn');
+
+        /**
+         * Inicializa o reinicia el juego.
+         */
+        function startGame() {
+            currentQuestionIndex = 0;
+            correctAnswersCount = 0;
+            questionContainer.style.display = 'block';
+            resultsContainer.style.display = 'none';
+            loadQuestion();
+        }
+
+        /**
+         * Carga la pregunta actual y actualiza la interfaz.
+         */
+        function loadQuestion() {
+            feedbackMessage.textContent = '';
+            optionsContainer.innerHTML = '';
+
+            if (currentQuestionIndex < questions.length) {
+                const currentQ = questions[currentQuestionIndex];
+                scenarioText.textContent = `Escena ${currentQuestionIndex + 1}/${questions.length}: ${currentQ.scenario}`;
+
+                currentQ.options.forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.textContent = option.text;
+                    button.classList.add('option-btn');
+                    // Usamos un closure para capturar la opción en el momento de la creación
+                    button.onclick = () => handleAnswer(button, option); 
+                    optionsContainer.appendChild(button);
+                });
+            } else {
+                showResults();
+            }
+        }
+
+        /**
+         * Maneja la respuesta del usuario.
+         * @param {HTMLElement} selectedButton - El botón que el usuario presionó.
+         * @param {Object} selectedOption - La opción seleccionada.
+         */
+        function handleAnswer(selectedButton, selectedOption) {
+            
+            // 1. Deshabilitar todos los botones de la pregunta actual
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.disabled = true;
+                const optionIndex = Array.from(optionsContainer.children).indexOf(btn);
+                const option = questions[currentQuestionIndex].options[optionIndex];
+                
+                // 2. Resaltar las respuestas correctas e incorrectas
+                if (option.isCorrect) {
+                    btn.classList.add('correct');
+                } else if (btn === selectedButton) {
+                    btn.classList.add('incorrect');
+                }
+            });
+
+            // 3. Contar el puntaje
+            if (selectedOption.isCorrect) {
+                correctAnswersCount++;
+            }
+            
+            // 4. Mostrar el feedback
+            feedbackMessage.textContent = selectedOption.feedback;
+
+            // 5. Esperar 3 segundos y pasar a la siguiente pregunta
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 3000);
+        }
+
+        /**
+         * Muestra los resultados finales del juego.
+         */
+        function showResults() {
+            questionContainer.style.display = 'none';
+            resultsContainer.style.display = 'block';
+
+            const scorePercentage = Math.round((correctAnswersCount / maxScore) * 100);
+
+            let finalMessage = '';
+            let messageColor = '';
+            
+            if (scorePercentage >= 80) {
+                finalMessage = `¡Felicidades! Lograste **${correctAnswersCount} aciertos** de ${maxScore}. <br> **"Hoy ayudaste a ${questions.length} niños a sentirse acompañados. Cada acción cuenta."** Eres un verdadero Héroe Invisible.`;
+                messageColor = 'green';
+            } else if (scorePercentage >= 50) {
+                finalMessage = `Buen trabajo. Lograste **${correctAnswersCount} aciertos** de ${maxScore}. <br> Continúa aprendiendo para fortalecer tu capacidad de ayuda.`;
+                messageColor = 'orange';
+            } else {
+                finalMessage = `Debes practicar más. Lograste **${correctAnswersCount} aciertos** de ${maxScore}. <br> Recuerda que actuar es la clave para la prevención.`;
+                messageColor = 'red';
+            }
+
+            resultsScore.innerHTML = finalMessage;
+            resultsScore.style.color = messageColor;
+        }
+
+        // Listener para el botón de Reiniciar
+        restartGameBtn.addEventListener('click', startGame);
+
+        // Iniciar el juego al cargar la página
+        startGame();
+
+    </script>
+</body>
+</html>
